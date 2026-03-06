@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rx Delta Chat | دردشة الوحش</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #0d1117;
+            color: #c9d1d9;
+            font-family: 'Cairo', sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* رأس الصفحة */
+        .chat-header {
+            background: #161b22;
+            padding: 15px 20px;
+            border-bottom: 2px solid #00ff41;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .avatar {
+            width: 45px;
+            height: 45px;
+            background: #00ff41;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #000;
+            font-weight: bold;
+            font-size: 20px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background: #00ff41;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+            box-shadow: 0 0 5px #00ff41;
+        }
+
+        /* منطقة الرسائل */
+        #chat-window {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background-image: linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.8)), url('https://www.transparenttextures.com/patterns/carbon-fibre.png');
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 12px 18px;
+            border-radius: 15px;
+            line-height: 1.6;
+            position: relative;
+            word-wrap: break-word;
+        }
+
+        .user-msg {
+            align-self: flex-start;
+            background: #21262d;
+            border: 1px solid #30363d;
+            border-bottom-right-radius: 2px;
+        }
+
+        .ai-msg {
+            align-self: flex-end;
+            background: #003b00;
+            color: #00ff41;
+            border: 1px solid #00ff41;
+            border-bottom-left-radius: 2px;
+        }
+
+        pre {
+            background: #000;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+            border: 1px solid #00ff41;
+            margin: 10px 0;
+            color: #fff;
+        }
+
+        /* منطقة الإدخال */
+        .chat-input-area {
+            background: #161b22;
+            padding: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        input {
+            flex: 1;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            padding: 12px;
+            color: #fff;
+            border-radius: 25px;
+            outline: none;
+        }
+
+        input:focus { border-color: #00ff41; }
+
+        button {
+            background: #00ff41;
+            color: #000;
+            border: none;
+            padding: 0 25px;
+            border-radius: 25px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover { transform: scale(1.05); box-shadow: 0 0 10px #00ff41; }
+
+        /* زر النسخ السريع داخل الرسالة */
+        .copy-btn {
+            background: #333;
+            color: #eee;
+            border: none;
+            padding: 2px 8px;
+            font-size: 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            float: left;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="chat-header">
+        <div class="avatar">Rx</div>
+        <div>
+            <div style="font-weight: bold; color: #00ff41;">Rx Delta AI (الوحش)</div>
+            <div style="font-size: 12px;"><span class="status-dot"></span> متصل الآن | جاهز للأوامر</div>
+        </div>
+    </div>
+
+    <div id="chat-window">
+        <div class="message ai-msg">
+            هلا يا صاحبي! أنا جاهز.. أي سكريبت في بالك أو أي هاك تبغاه، بس قولي وش تبي وأبشر بعزك. 😈⚡
+        </div>
+    </div>
+
+    <div class="chat-input-area">
+        <input type="text" id="userInput" placeholder="كلمني كأنك تكلم خويك..." onkeypress="if(event.key === 'Enter') sendMessage()">
+        <button onclick="sendMessage()">إرسال 🚀</button>
+    </div>
+
+    <script>
+        const API_URL = "https://a647-34-75-169-160.ngrok-free.app/ask";
+
+        async function sendMessage() {
+            const inputField = document.getElementById('userInput');
+            const chatWindow = document.getElementById('chat-window');
+            const message = inputField.value.trim();
+
+            if (!message) return;
+
+            // إضافة رسالة المستخدم للشاشة
+            appendMessage(message, 'user-msg');
+            inputField.value = '';
+
+            // إضافة رسالة "جاري التفكير"
+            const loadingId = 'loading-' + Date.now();
+            appendMessage('قاعد أفكر لك في الكود... ⏳', 'ai-msg', loadingId);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt: message })
+                });
+
+                const data = await response.json();
+                
+                // تحديث رسالة التحميل بالرد الحقيقي
+                document.getElementById(loadingId).innerText = data.response || "والله ما لقيت رد، حاول مرة ثانية.";
+            } catch (error) {
+                document.getElementById(loadingId).innerHTML = "<span style='color:red'>أفا! السيرفر فصل. تأكد إن Kaggle شغال يا صاحبي.</span>";
+            }
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        function appendMessage(text, className, id = null) {
+            const chatWindow = document.getElementById('chat-window');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${className}`;
+            if (id) msgDiv.id = id;
+            
+            // تحويل الأكواد لشكل جميل إذا وجدت
+            if (text.includes('```')) {
+                text = text.replace(/```(.*?)\n([\s\S]*?)```/g, '<button class="copy-btn" onclick="copyThis(this)">نسخ</button><pre><code>$2</code></pre>');
+                msgDiv.innerHTML = text;
+            } else {
+                msgDiv.innerText = text;
+            }
+
+            chatWindow.appendChild(msgDiv);
+        }
+
+        function copyThis(btn) {
+            const code = btn.nextElementSibling.innerText;
+            navigator.clipboard.writeText(code);
+            btn.innerText = "تم!";
+            setTimeout(() => btn.innerText = "نسخ", 2000);
+        }
+    </script>
+</body>
+</html>
